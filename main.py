@@ -48,3 +48,43 @@ def add_document(submission: DocumentSubmission):
         "user_name": submission.user_name,
         "chunks_added": len(chunks),
     }
+
+
+@app.get("/ask")
+def ask(question: str, user: str = None):  # user is optional, None means search all profiles
+    # Build the query parameters
+    query_params = {
+        "query_texts": [question],
+        "n_results": 2,
+    }
+
+    # If a user name was provided, only search that user's chunks
+    if user:
+        query_params["where"] = {"user_name": user}  # ChromaDB metadata filter
+
+    # Step 1: RETRIEVE - search ChromaDB for the most relevant chunks
+    results = collection.query(**query_params)  # ** unpacks the dictionary as keyword arguments
+    context = "\n\n".join(results["documents"][0])
+
+    # Step 2: AUGMENT - build a prompt that includes the retrieved context
+    augmented_prompt = f"""Use the following context to answer the question.
+If the context doesn't contain relevant information, say so.
+
+Context:
+{context}
+
+Question: {question}"""
+
+    # Step 3: GENERATE - send the augmented prompt to the local LLM
+    response = ollama.chat(
+        model="qwen2.5:0.5b",
+        messages=[{"role": "user", "content": augmented_prompt}],
+    )
+
+    # Return the answer along with metadata about the query
+    return {
+        "question": question,
+        "answer": response["message"]["content"],
+        "context_used": results["documents"][0],
+        "filtered_by_user": user,  # Shows which user was filtered (or None for all)
+    }
