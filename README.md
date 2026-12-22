@@ -20,4 +20,5 @@
 
 
 💎 Extend the API into a multi-user AI directory with dynamic document ingestion.
+[![Architecture diagram of ap5einei/rag-api-with-fastapi](https://gitdiagram.com/ap5einei/rag-api-with-fastapi/diagram.png)](https://gitdiagram.com/ap5einei/rag-api-with-fastapi?utm_source=readme&utm_medium=picture)
 
